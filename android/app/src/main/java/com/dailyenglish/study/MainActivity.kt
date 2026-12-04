@@ -7,6 +7,6 @@ import com.getcapacitor.BridgeActivity
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        registerPlugin(DailyEnglishPlugin())
+        registerPlugin(DailyEnglishPlugin::class.java)
     }
 }
