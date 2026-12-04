@@ -4,10 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
 
 @Database(entities = [StudyItemEntity::class], version = 1, exportSchema = false)
-@TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun studyDao(): StudyDao
 
@@ -28,12 +26,4 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
     }
-}
-
-class Converters {
-    @androidx.room.TypeConverter
-    fun fromTimestamp(value: Long?): Long? = value
-
-    @androidx.room.TypeConverter
-    fun toTimestamp(value: Long?): Long? = value
 }
