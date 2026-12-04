@@ -79,6 +79,32 @@ class DailyEnglishPlugin : Plugin() {
         call.resolve(result)
     }
 
+    @PluginMethod
+    fun setBackendUrl(call: PluginCall) {
+        val url = call.getString("url") ?: ""
+        val prefs = context.getSharedPreferences("daily_english_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("backend_base_url", url).apply()
+        call.resolve(JSObject().put("success", true))
+    }
+
+    @PluginMethod
+    fun getBackendUrl(call: PluginCall) {
+        val prefs = context.getSharedPreferences("daily_english_prefs", Context.MODE_PRIVATE)
+        val url = prefs.getString("backend_base_url", "https://your-backend-domain.com/api/") ?: ""
+        call.resolve(JSObject().put("url", url))
+    }
+
+    @PluginMethod
+    fun triggerCrawlNow(call: PluginCall) {
+        scope.launch {
+            val crawler = com.dailyenglish.study.sync.ContentCrawler(context)
+            val saved = crawler.crawlAndSave()
+            mainHandler {
+                call.resolve(JSObject().put("saved", saved))
+            }
+        }
+    }
+
     private fun itemToJSObject(item: StudyItemEntity): JSObject {
         return JSObject().apply {
             put("id", item.id)
