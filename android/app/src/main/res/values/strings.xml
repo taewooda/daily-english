@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">하루 한 문장</string>
+    <string name="title_activity_main">하루 한 문장</string>
+    <string name="package_name">com.dailyenglish.study</string>
+    <string name="custom_url_scheme">com.dailyenglish.study</string>
+    <string name="wallpaper_name">하루 한 문장</string>
+    <string name="wallpaper_description">매일 새로운 영어 단어와 문장을 잠금화면에서 확인하세요</string>
+    <string name="wallpaper_preview_text">하루 한 문장\n라이브 월페이퍼</string>
+    <string name="wallpaper_preview_hint">설정 후 잠금화면에서 매일 새로운 영어 표현을 만나보세요</string>
+</resources>
