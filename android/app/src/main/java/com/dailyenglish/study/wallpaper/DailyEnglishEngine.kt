@@ -19,7 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class DailyEnglishEngine : WallpaperService.Engine() {
+class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService.Engine() {
 
     private var repository: DataRepository? = null
     private var currentItem: StudyItemEntity? = null
@@ -40,7 +40,7 @@ class DailyEnglishEngine : WallpaperService.Engine() {
 
     override fun onCreate(surfaceHolder: SurfaceHolder) {
         super.onCreate(surfaceHolder)
-        repository = DataRepository.getInstance(this@DailyEnglishWallpaperService)
+        repository = DataRepository.getInstance(serviceContext)
         loadRandomItem()
     }
 
@@ -220,9 +220,9 @@ class DailyEnglishEngine : WallpaperService.Engine() {
     }
 
     private fun openApp() {
-        val intent = Intent(this@DailyEnglishWallpaperService, com.dailyenglish.study.MainActivity::class.java)
+        val intent = Intent(serviceContext, com.dailyenglish.study.MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(intent)
+        serviceContext.startActivity(intent)
     }
 
     private fun mainHandler(action: () -> Unit) {
