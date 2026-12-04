@@ -56,7 +56,7 @@ jobs:
         working-directory: .
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --info
+        run: ./gradlew assembleDebug --stacktrace
         working-directory: ./android
 
       - name: Upload APK
