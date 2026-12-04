@@ -1,8 +1,15 @@
 import os
+import re
 import sqlite3
-from datetime import date
+import hashlib
+from datetime import date, datetime
+from typing import Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+import feedparser
+import httpx
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
 DB_PATH = "/workspace/data/app.db"
 def get_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -62,8 +69,127 @@ def init_db():
             conn.execute("UPDATE study_items SET word = 'step', meaning = '걸음, 단계', example_sentence = 'Take one small step today.' WHERE english = 'Small steps every day lead to big results.' AND word = ''")
             conn.execute("UPDATE study_items SET word = 'repeat', meaning = '반복하다', example_sentence = 'Please repeat the question slowly.' WHERE english = 'Could you say that one more time?' AND word = ''")
             conn.execute("UPDATE study_items SET word = 'little by little', meaning = '조금씩', example_sentence = 'Little by little, you will feel more confident.' WHERE english = 'I am getting better little by little.' AND word = ''")
-app = FastAPI()
-init_db()
+
+BBC_RSS = "https://podcasts.files.bbci.co.uk/p02pc9x6.rss"
+VOA_RSS = "https://learningenglish.voanews.com/api/zqrbvqrdq"
+
+scheduler = BackgroundScheduler()
+
+def clean_html(text: str) -> str:
+    text = re.sub(r'<[^>]+>', '', text)
+    text = re.sub(r'\s+', ' ', text)
+    return text.strip()
+
+def extract_expressions(text: str, max_items: int = 5) -> list[dict]:
+    expressions = []
+    sentences = re.split(r'[.!?]+', text)
+    for sent in sentences:
+        sent = sent.strip()
+        if 20 <= len(sent) <= 200:
+            words = re.findall(r'\b[a-zA-Z]{4,15}\b', sent.lower())
+            if words:
+                key_word = max(words, key=len)
+                meaning = f"({key_word}) 핵심 표현"
+                expressions.append({
+                    "english": sent,
+                    "korean": "",
+                    "category": "자동 수집",
+                    "word": key_word,
+                    "meaning": meaning,
+                    "example_sentence": sent
+                })
+        if len(expressions) >= max_items:
+            break
+    return expressions
+
+def content_hash(english: str) -> str:
+    return hashlib.md5(english.lower().strip().encode()).hexdigest()[:16]
+
+async def fetch_bbc():
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.get(BBC_RSS)
+            feed = feedparser.parse(resp.text)
+        items = []
+        for entry in feed.entries[:3]:
+            title = entry.get('title', '')
+            summary = clean_html(entry.get('summary', ''))
+            text = f"{title}. {summary}"
+            for expr in extract_expressions(text, 3):
+                expr['source'] = 'BBC 6 Minute English'
+                expr['source_url'] = entry.get('link', '')
+                items.append(expr)
+        return items
+    except Exception as e:
+        print(f"BBC fetch error: {e}")
+        return []
+
+async def fetch_voa():
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.get(VOA_RSS)
+            feed = feedparser.parse(resp.text)
+        items = []
+        for entry in feed.entries[:3]:
+            title = entry.get('title', '')
+            summary = clean_html(entry.get('summary', ''))
+            text = f"{title}. {summary}"
+            for expr in extract_expressions(text, 3):
+                expr['source'] = 'VOA Learning English'
+                expr['source_url'] = entry.get('link', '')
+                items.append(expr)
+        return items
+    except Exception as e:
+        print(f"VOA fetch error: {e}")
+        return []
+
+def save_items(items: list[dict]):
+    if not items:
+        return 0
+    with get_db() as conn:
+        saved = 0
+        for item in items:
+            ch = content_hash(item['english'])
+            exists = conn.execute("SELECT 1 FROM study_items WHERE word = ? AND meaning = ?", (item['word'], item['meaning'])).fetchone()
+            if exists:
+                continue
+            conn.execute("""INSERT INTO study_items (english, korean, category, word, meaning, example_sentence)
+                           VALUES (?, ?, ?, ?, ?, ?)""",
+                        (item['english'], item['korean'], item['category'], item['word'], item['meaning'], item['example_sentence']))
+            conn.execute("""INSERT OR IGNORE INTO curation_sources (source_name, source_type, description, access_note)
+                           VALUES (?, ?, ?, ?)""",
+                        (item['source'], '자동 수집', f"자동 크롤링: {item['source']}", item['source_url']))
+            saved += 1
+        return saved
+
+async def daily_crawl_job():
+    print(f"[{datetime.now()}] Starting daily crawl...")
+    bbc_items = await fetch_bbc()
+    voa_items = await fetch_voa()
+    all_items = bbc_items + voa_items
+    saved = save_items(all_items)
+    print(f"[{datetime.now()}] Crawl complete. Saved {saved} new items from {len(all_items)} candidates.")
+
+def start_scheduler():
+    scheduler.add_job(
+        lambda: __import__('asyncio').run(daily_crawl_job()),
+        CronTrigger(hour=3, minute=0),
+        id='daily_crawl',
+        replace_existing=True
+    )
+    scheduler.start()
+    print("Scheduler started - daily crawl at 03:00")
+
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    start_scheduler()
+    yield
+    scheduler.shutdown()
+
+app = FastAPI(lifespan=lifespan)
 class StudyItemInput(BaseModel):
     english: str = Field(min_length=2, max_length=240)
     korean: str = Field(min_length=2, max_length=240)
@@ -125,3 +251,10 @@ def get_curation_sources():
     with get_db() as conn:
         rows = conn.execute("SELECT * FROM curation_sources ORDER BY id ASC").fetchall()
     return [dict(row) for row in rows]
+
+@app.post("/api/admin/crawl-now")
+async def trigger_crawl_now():
+    await daily_crawl_job()
+    with get_db() as conn:
+        rows = conn.execute("SELECT * FROM study_items ORDER BY id DESC LIMIT 10").fetchall()
+    return {"ok": True, "recent": [dict(r) for r in rows]}
