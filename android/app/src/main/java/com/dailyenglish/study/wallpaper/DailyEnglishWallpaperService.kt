@@ -1,6 +1,7 @@
 package com.dailyenglish.study.wallpaper
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -14,6 +15,7 @@ import android.view.SurfaceHolder
 import androidx.core.content.ContextCompat
 import com.dailyenglish.study.data.DataRepository
 import com.dailyenglish.study.data.StudyItemEntity
+import com.dailyenglish.study.sync.ContentCrawler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,6 +42,7 @@ class DailyEnglishWallpaperService : WallpaperService() {
         private var surfaceWidth = 0
         private var surfaceHeight = 0
         private var visible = false
+        private var isLoading = false
         private val coroutineJob = Job()
         private val coroutineScope = CoroutineScope(Dispatchers.IO + coroutineJob)
 
@@ -93,7 +96,18 @@ class DailyEnglishWallpaperService : WallpaperService() {
         private fun loadRandomItem() {
             coroutineScope.launch {
                 val item = repository?.getRandomItem()
-                currentItem = item
+                if (item == null && !isLoading) {
+                    // Database is empty, trigger initial crawl
+                    isLoading = true
+                    mainHandler { drawFrame() }
+                    val crawler = ContentCrawler(this@DailyEnglishWallpaperService)
+                    val saved = crawler.crawlAndSave()
+                    isLoading = false
+                    val newItem = repository?.getRandomItem()
+                    currentItem = newItem
+                } else {
+                    currentItem = item
+                }
                 mainHandler { drawFrame() }
             }
         }
@@ -152,6 +166,10 @@ class DailyEnglishWallpaperService : WallpaperService() {
         }
 
         private fun drawContent(canvas: Canvas) {
+            if (isLoading) {
+                drawLoadingState(canvas)
+                return
+            }
             currentItem?.let { item ->
                 val centerX = surfaceWidth / 2f
                 val centerY = surfaceHeight / 2f
@@ -185,12 +203,25 @@ class DailyEnglishWallpaperService : WallpaperService() {
                 // Date badge
                 drawDateBadge(canvas)
             } ?: run {
-                // Loading state
+                // Empty state - no data available
                 textPaint.textSize = 48f
                 textPaint.color = Color.WHITE
                 textPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText("준비 중...", surfaceWidth / 2f, surfaceHeight / 2f, textPaint)
+                canvas.drawText("데이터가 없습니다", surfaceWidth / 2f, surfaceHeight / 2f - 40f, textPaint)
+                textPaint.textSize = 28f
+                textPaint.color = Color.parseColor("#87ceeb")
+                canvas.drawText("앱을 열어서 새로고침하세요", surfaceWidth / 2f, surfaceHeight / 2f + 20f, textPaint)
             }
+        }
+
+        private fun drawLoadingState(canvas: Canvas) {
+            textPaint.textSize = 48f
+            textPaint.color = Color.WHITE
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText("데이터 불러오는 중...", surfaceWidth / 2f, surfaceHeight / 2f - 40f, textPaint)
+            textPaint.textSize = 28f
+            textPaint.color = Color.parseColor("#87ceeb")
+            canvas.drawText("잠시만 기다려 주세요", surfaceWidth / 2f, surfaceHeight / 2f + 20f, textPaint)
         }
 
         private fun drawWrappedText(canvas: Canvas, text: String, x: Float, y: Float, maxWidth: Float) {
