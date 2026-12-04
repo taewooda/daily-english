@@ -157,7 +157,7 @@ class DailyEnglishWallpaperService : WallpaperService() {
                 val centerY = surfaceHeight / 2f
 
                 // Word - large, prominent
-                textPaint.textSize = (surfaceWidth * 0.12).coerceAtMost(120f).coerceAtLeast(48f)
+                textPaint.textSize = (surfaceWidth * 0.12f).coerceAtMost(120f).coerceAtLeast(48f)
                 textPaint.typeface = Typeface.create(Typeface.DEFAULT_BOLD, Typeface.BOLD)
                 textPaint.color = Color.WHITE
                 textPaint.setShadowLayer(4f, 0f, 0f, Color.BLACK)
@@ -165,20 +165,20 @@ class DailyEnglishWallpaperService : WallpaperService() {
                 textPaint.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
 
                 // Meaning
-                textPaint.textSize = (surfaceWidth * 0.05).coerceAtMost(36f).coerceAtLeast(18f)
+                textPaint.textSize = (surfaceWidth * 0.05f).coerceAtMost(36f).coerceAtLeast(18f)
                 textPaint.color = Color.parseColor("#b0c4de")
                 textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
                 val meaning = item.meaning ?: ""
                 canvas.drawText(meaning, centerX, centerY + surfaceHeight * 0.02f, textPaint)
 
                 // Example sentence
-                textPaint.textSize = (surfaceWidth * 0.04).coerceAtMost(28f).coerceAtLeast(16f)
+                textPaint.textSize = (surfaceWidth * 0.04f).coerceAtMost(28f).coerceAtLeast(16f)
                 textPaint.color = Color.parseColor("#87ceeb")
                 val sentence = item.example_sentence ?: ""
                 drawWrappedText(canvas, sentence, centerX, centerY + surfaceHeight * 0.12f, surfaceWidth * 0.85f)
 
                 // Hint text at bottom
-                textPaint.textSize = (surfaceWidth * 0.03).coerceAtMost(20f).coerceAtLeast(12f)
+                textPaint.textSize = (surfaceWidth * 0.03f).coerceAtMost(20f).coerceAtLeast(12f)
                 textPaint.color = Color.parseColor("#666666")
                 canvas.drawText("탭: 다음 문장  ·  길게 눌러 앱 열기", centerX, surfaceHeight * 0.92f, textPaint)
 
@@ -218,7 +218,7 @@ class DailyEnglishWallpaperService : WallpaperService() {
 
         private fun drawDateBadge(canvas: Canvas) {
             val dateText = android.text.format.DateFormat.format("MM월 dd일 E", System.currentTimeMillis()).toString()
-            textPaint.textSize = (surfaceWidth * 0.025).coerceAtMost(18f).coerceAtLeast(10f)
+            textPaint.textSize = (surfaceWidth * 0.025f).coerceAtMost(18f).coerceAtLeast(10f)
             textPaint.color = Color.parseColor("#888888")
             textPaint.textAlign = Paint.Align.LEFT
             val padding = surfaceWidth * 0.04f

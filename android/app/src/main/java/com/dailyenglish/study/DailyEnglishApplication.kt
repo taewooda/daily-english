@@ -1,8 +1,6 @@
 package com.dailyenglish.study
 
 import android.app.Application
-import android.content.Context
-import androidx.work.Configuration
 import androidx.work.WorkManager
 import androidx.work.PeriodicWorkRequest
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -12,7 +10,7 @@ import com.dailyenglish.study.sync.SyncWorker
 import com.dailyenglish.study.sync.DailyCrawlWorker
 import java.util.concurrent.TimeUnit
 
-class DailyEnglishApplication : Application(), Configuration.Provider {
+class DailyEnglishApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         schedulePeriodicSync()
@@ -61,11 +59,5 @@ class DailyEnglishApplication : Application(), Configuration.Provider {
             ExistingPeriodicWorkPolicy.KEEP,
             crawlRequest
         )
-    }
-
-    override fun getWorkManagerConfiguration(): Configuration {
-        return Configuration.Builder()
-            .setMinimumLoggingLevel(android.util.Log.DEBUG)
-            .build()
     }
 }
