@@ -40,7 +40,7 @@ class DailyEnglishEngine : WallpaperService.Engine() {
 
     override fun onCreate(surfaceHolder: SurfaceHolder) {
         super.onCreate(surfaceHolder)
-        repository = DataRepository.getInstance(this@DailyEnglishEngine)
+        repository = DataRepository.getInstance(this@DailyEnglishWallpaperService)
         loadRandomItem()
     }
 
@@ -220,7 +220,7 @@ class DailyEnglishEngine : WallpaperService.Engine() {
     }
 
     private fun openApp() {
-        val intent = Intent(this@DailyEnglishEngine, com.dailyenglish.study.MainActivity::class.java)
+        val intent = Intent(this@DailyEnglishWallpaperService, com.dailyenglish.study.MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     }
