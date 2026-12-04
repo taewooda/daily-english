@@ -1,7 +1,6 @@
 package com.dailyenglish.study.wallpaper
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,7 +16,9 @@ import com.dailyenglish.study.data.DataRepository
 import com.dailyenglish.study.data.StudyItemEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService.Engine() {
 
@@ -34,9 +35,10 @@ class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService
     private var surfaceWidth = 0
     private var surfaceHeight = 0
     private var visible = false
-    private val coroutineScope = CoroutineScope(Dispatchers.IO)
+    private val coroutineJob = Job()
+    private val coroutineScope = CoroutineScope(Dispatchers.IO + coroutineJob)
 
-    private val ROTATION_INTERVAL_MS = 30 * 60 * 1000 // 30 minutes
+    private val ROTATION_INTERVAL_MS = 30 * 60 * 1000L // 30 minutes
 
     override fun onCreate(surfaceHolder: SurfaceHolder) {
         super.onCreate(surfaceHolder)
@@ -65,7 +67,7 @@ class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService
     override fun onSurfaceDestroyed(holder: SurfaceHolder) {
         super.onSurfaceDestroyed(holder)
         handler.removeCallbacks(rotationRunnable)
-        coroutineScope.cancel()
+        coroutineJob.cancel()
         visible = false
     }
 
@@ -153,9 +155,9 @@ class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService
             textPaint.textSize = (surfaceWidth * 0.12).coerceAtMost(120f).coerceAtLeast(48f)
             textPaint.typeface = Typeface.create(Typeface.DEFAULT_BOLD, Typeface.BOLD)
             textPaint.color = Color.WHITE
-            textPaint.shadowLayer = 4f
+            textPaint.setShadowLayer(4f, 0f, 0f, Color.BLACK)
             canvas.drawText(item.word, centerX, centerY - surfaceHeight * 0.15f, textPaint)
-            textPaint.shadowLayer = 0f
+            textPaint.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
 
             // Meaning
             textPaint.textSize = (surfaceWidth * 0.05).coerceAtMost(36f).coerceAtLeast(18f)
@@ -220,8 +222,8 @@ class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService
     }
 
     private fun openApp() {
-        val intent = Intent(serviceContext, com.dailyenglish.study.MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = android.content.Intent(serviceContext, com.dailyenglish.study.MainActivity::class.java)
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         serviceContext.startActivity(intent)
     }
 
