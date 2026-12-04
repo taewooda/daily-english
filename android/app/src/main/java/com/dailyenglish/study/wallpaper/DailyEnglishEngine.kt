@@ -20,7 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
-class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService.Engine() {
+inner class DailyEnglishEngine : WallpaperService.Engine() {
 
     private var repository: DataRepository? = null
     private var currentItem: StudyItemEntity? = null
@@ -42,7 +42,7 @@ class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService
 
     override fun onCreate(surfaceHolder: SurfaceHolder) {
         super.onCreate(surfaceHolder)
-        repository = DataRepository.getInstance(serviceContext)
+        repository = DataRepository.getInstance(this@DailyEnglishWallpaperService)
         loadRandomItem()
     }
 
@@ -222,9 +222,9 @@ class DailyEnglishEngine(private val serviceContext: Context) : WallpaperService
     }
 
     private fun openApp() {
-        val intent = android.content.Intent(serviceContext, com.dailyenglish.study.MainActivity::class.java)
+        val intent = android.content.Intent(this@DailyEnglishWallpaperService, com.dailyenglish.study.MainActivity::class.java)
         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        serviceContext.startActivity(intent)
+        this@DailyEnglishWallpaperService.startActivity(intent)
     }
 
     private fun mainHandler(action: () -> Unit) {

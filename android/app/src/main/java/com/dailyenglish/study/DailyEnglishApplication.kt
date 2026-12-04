@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import androidx.work.WorkManagerProvider
 import androidx.work.PeriodicWorkRequest
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.Constraints
@@ -13,7 +12,7 @@ import com.dailyenglish.study.sync.SyncWorker
 import com.dailyenglish.study.sync.DailyCrawlWorker
 import java.util.concurrent.TimeUnit
 
-class DailyEnglishApplication : Application(), WorkManagerProvider {
+class DailyEnglishApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         schedulePeriodicSync()
