@@ -2,7 +2,7 @@ package com.dailyenglish.study.plugin
 
 import android.content.Context
 import android.content.Intent
-import android.service.wallpaper.WallpaperManager
+import android.app.WallpaperManager
 import com.dailyenglish.study.data.DataRepository
 import com.dailyenglish.study.data.StudyItemEntity
 import com.getcapacitor.JSObject
@@ -10,6 +10,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import kotlin.properties.Delegates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,7 +18,7 @@ import kotlinx.coroutines.launch
 @CapacitorPlugin(name = "DailyEnglishPlugin")
 class DailyEnglishPlugin : Plugin() {
 
-    private val repository: DataRepository by lazy { DataRepository.getInstance(context) }
+    private val repository: DataRepository by lazy { DataRepository.getInstance(context) as DataRepository }
     private val scope = CoroutineScope(Dispatchers.IO)
 
     @PluginMethod
