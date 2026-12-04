@@ -5,6 +5,7 @@ import androidx.lifecycle.MediatorLiveData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import retrofit2.Response
 
 abstract class NetworkBoundResource<ResultType, RequestType>(
     private val scope: CoroutineScope
@@ -26,7 +27,7 @@ abstract class NetworkBoundResource<ResultType, RequestType>(
         }
     }
 
-    operator fun getValue(): LiveData<Resource<ResultType>> = result
+    fun asLiveData(): LiveData<Resource<ResultType>> = result
 
     protected abstract suspend fun saveCallResult(item: RequestType)
     protected abstract fun loadFromDb(): LiveData<ResultType>
@@ -39,7 +40,7 @@ abstract class NetworkBoundResource<ResultType, RequestType>(
             result.postValue(Resource.loading(null))
             try {
                 val response = createCall().invoke()
-                if (response.isSuccessful) {
+                if (response.isSuccessful()) {
                     response.body()?.let { saveCallResult(it) }
                     result.postValue(Resource.success(loadFromDb().value!!))
                 } else {

@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 @CapacitorPlugin(name = "DailyEnglishPlugin")
 class DailyEnglishPlugin : Plugin() {
 
-    private val repository by lazy { DataRepository.getInstance(context) }
+    private val repository: DataRepository by lazy { DataRepository.getInstance(context) }
     private val scope = CoroutineScope(Dispatchers.IO)
 
     @PluginMethod

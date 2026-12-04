@@ -198,8 +198,8 @@ class ContentCrawler(private val context: Context) {
 
     private fun cleanHtml(text: String): String {
         return text
-            .replace(Pattern.compile("<[^>]+>"), "")
-            .replace(Pattern.compile("\\s+"), " ")
+            .replace(Regex("<[^>]+>"), "")
+            .replace(Regex("\\s+"), " ")
             .trim()
     }
 
