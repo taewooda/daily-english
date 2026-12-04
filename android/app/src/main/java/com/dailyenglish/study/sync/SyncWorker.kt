@@ -16,6 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 class SyncWorker(
@@ -86,7 +87,7 @@ class SyncWorker(
 
         val client = OkHttpClient.Builder()
             .addInterceptor(loggingInterceptor)
-            .callTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(Duration.ofSeconds(30))
             .build()
 
         val moshi = Moshi.Builder()
