@@ -14,6 +14,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        
+      - name: Apply KLWP update
+        run: unzip -o daily-english-klwp-update.zip
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
