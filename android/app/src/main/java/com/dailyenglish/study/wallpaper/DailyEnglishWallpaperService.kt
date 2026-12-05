@@ -1,5 +1,6 @@
 package com.dailyenglish.study.wallpaper
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
@@ -43,10 +44,12 @@ class DailyEnglishWallpaperService : WallpaperService() {
         private var surfaceHeight = 0
         private var visible = false
         private var isLoading = false
+        private var lastTapTime = 0L
         private val coroutineJob = Job()
         private val coroutineScope = CoroutineScope(Dispatchers.IO + coroutineJob)
 
         private val ROTATION_INTERVAL_MS = 30 * 60 * 1000L // 30 minutes
+        private val DOUBLE_TAP_TIMEOUT_MS = 300L
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
@@ -82,14 +85,13 @@ class DailyEnglishWallpaperService : WallpaperService() {
         override fun onTouchEvent(event: MotionEvent) {
             super.onTouchEvent(event)
             if (event.action == MotionEvent.ACTION_DOWN) {
-                rotateItem()
-            } else if (event.action == MotionEvent.ACTION_UP) {
-                val x = event.x
-                val y = event.y
-                // Long press area - bottom center to open app
-                if (y > surfaceHeight * 0.8f && x > surfaceWidth * 0.3f && x < surfaceWidth * 0.7f) {
+                val currentTime = System.currentTimeMillis()
+                if (currentTime - lastTapTime < DOUBLE_TAP_TIMEOUT_MS) {
                     openApp()
+                } else {
+                    rotateItem()
                 }
+                lastTapTime = currentTime
             }
         }
 
@@ -166,6 +168,15 @@ class DailyEnglishWallpaperService : WallpaperService() {
         }
 
         private fun drawContent(canvas: Canvas) {
+            // Check if we're on lock screen - KeyguardManager confirms secure lock screen
+            val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+            val isLockScreen = keyguardManager.isKeyguardLocked || keyguardManager.isDeviceSecure
+
+            // Only draw content if visible OR on lock screen (for lock screen display)
+            if (!visible && !isLockScreen) {
+                return
+            }
+
             if (isLoading) {
                 drawLoadingState(canvas)
                 return
@@ -198,7 +209,7 @@ class DailyEnglishWallpaperService : WallpaperService() {
                 // Hint text at bottom
                 textPaint.textSize = (surfaceWidth * 0.03f).coerceAtMost(20f).coerceAtLeast(12f)
                 textPaint.color = Color.parseColor("#666666")
-                canvas.drawText("탭: 다음 문장  ·  길게 눌러 앱 열기", centerX, surfaceHeight * 0.92f, textPaint)
+                canvas.drawText("탭: 다음 문장  ·  두 번 탭하여 앱 열기", centerX, surfaceHeight * 0.92f, textPaint)
 
                 // Date badge
                 drawDateBadge(canvas)
